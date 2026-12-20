@@ -60,9 +60,6 @@ export const register = async (req, res) => {
       password: hashedPassword,
     });
 
-    const token = generateToken(user._id);
-    setTokenCookie(res, token);
-
     return res.status(201).json({
       success: true,
       message: "Account created successfully.",

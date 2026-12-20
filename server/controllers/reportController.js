@@ -1,7 +1,15 @@
 
+
+import mongoose from "mongoose";
+
 import CreditReport from "../models/CreditReport.js";
+import CreditAnalysis from "../models/CreditAnalysis.js";
+import Recommendation from "../models/Recommendation.js";
+import CreditProgress from "../models/CreditProgress.js";
+
 import { extractPdfText } from "../services/pdfService.js";
 
+// Upload credit report
 export const uploadReport = async (req, res) => {
   try {
     if (!req.file) {
@@ -41,8 +49,7 @@ export const uploadReport = async (req, res) => {
   }
 };
 
-
-
+// Get all reports
 export const getReports = async (req, res) => {
   try {
     const reports = await CreditReport.find({
@@ -66,9 +73,16 @@ export const getReports = async (req, res) => {
   }
 };
 
-
+// Get single report
 export const getReportById = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid report ID.",
+      });
+    }
+
     const report = await CreditReport.findOne({
       _id: req.params.id,
       user: req.user._id,
@@ -95,9 +109,16 @@ export const getReportById = async (req, res) => {
   }
 };
 
-
+// Delete report and related data
 export const deleteReport = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid report ID.",
+      });
+    }
+
     const report = await CreditReport.findOneAndDelete({
       _id: req.params.id,
       user: req.user._id,
@@ -110,9 +131,26 @@ export const deleteReport = async (req, res) => {
       });
     }
 
+    await Promise.all([
+      CreditAnalysis.deleteMany({
+        report: report._id,
+        user: req.user._id,
+      }),
+
+      Recommendation.deleteMany({
+        report: report._id,
+        user: req.user._id,
+      }),
+
+      CreditProgress.deleteMany({
+        report: report._id,
+        user: req.user._id,
+      }),
+    ]);
+
     return res.status(200).json({
       success: true,
-      message: "Credit report deleted successfully.",
+      message: "Credit report and related data deleted successfully.",
     });
   } catch (error) {
     console.error("Delete report error:", error.message);
@@ -123,4 +161,3 @@ export const deleteReport = async (req, res) => {
     });
   }
 };
-

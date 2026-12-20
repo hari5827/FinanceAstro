@@ -1,6 +1,8 @@
 
 import express from "express";
-import upload from "../middlewares/uploadMiddleware.js";
+import upload, {
+  validatePDFContent,
+} from "../middlewares/uploadMiddleware.js";
 import protect from "../middlewares/authMiddleware.js";
 import { uploadReport,getReports,getReportById,deleteReport } from "../controllers/reportController.js";
 import { uploadLimiter } from "../middlewares/rateLimitMiddleware.js";
@@ -12,6 +14,7 @@ router.post(
   protect,
   uploadLimiter,
   upload.single("report"),
+  validatePDFContent,
   uploadReport
 );
 

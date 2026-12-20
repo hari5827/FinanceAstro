@@ -1,4 +1,5 @@
 
+
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 
@@ -13,7 +14,10 @@ const protect = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
 
     const user = await User.findById(decoded.id).select("-password");
 
@@ -26,7 +30,10 @@ const protect = async (req, res, next) => {
 
     req.user = user;
     next();
+
   } catch (error) {
+    console.error("Authentication error:", error.message);
+
     return res.status(401).json({
       success: false,
       message: "Invalid or expired authentication token.",

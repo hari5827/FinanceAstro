@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   FileText,
   Lightbulb,
+  BookOpen,
   Bell,
   TrendingUp,
   Settings,
@@ -17,6 +18,7 @@ const navigation = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard },
   { name: "Credit Reports", path: "/reports", icon: FileText },
   { name: "Insights", path: "/insights", icon: Lightbulb },
+  { name: "Credit Academy", path: "/academy", icon: BookOpen },
   { name: "Reminders", path: "/reminders", icon: Bell },
   { name: "Progress", path: "/progress", icon: TrendingUp },
 ];
@@ -76,8 +78,7 @@ export default function Sidebar({
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 space-y-2 p-3">
-
+        <nav className="flex-1 space-y-2 overflow-y-auto p-3">
           {!collapsed && (
             <p className="mb-4 px-3 pt-2 text-xs font-semibold uppercase tracking-widest text-slate-400">
               Workspace
@@ -93,9 +94,7 @@ export default function Sidebar({
               title={collapsed ? name : undefined}
               className={({ isActive }) =>
                 `group relative flex items-center gap-3 rounded-xl py-3 text-sm font-medium transition-all duration-200 ${
-                  collapsed
-                    ? "justify-center px-2"
-                    : "px-4"
+                  collapsed ? "justify-center px-2" : "px-4"
                 } ${
                   isActive
                     ? "bg-[#0F1B3D] text-white shadow-lg shadow-slate-900/10 dark:bg-emerald-400 dark:text-[#0F1B3D]"
@@ -118,9 +117,7 @@ export default function Sidebar({
             title={collapsed ? "Settings" : undefined}
             className={({ isActive }) =>
               `flex items-center gap-3 rounded-xl py-3 text-sm transition ${
-                collapsed
-                  ? "justify-center px-2"
-                  : "px-4"
+                collapsed ? "justify-center px-2" : "px-4"
               } ${
                 isActive
                   ? "bg-slate-100 text-[#0F1B3D] dark:bg-slate-800 dark:text-white"

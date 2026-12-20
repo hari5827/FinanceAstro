@@ -10,15 +10,14 @@ export const extractPdfText = async (buffer) => {
 
   try {
     const result = await parser.getText();
-
     const extractedText = result.text
-      .replace(/\s+/g, " ")
+      .replace(/\r\n/g, "\n")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\n{3,}/g, "\n\n")
       .trim();
 
     if (!extractedText) {
-      throw new Error(
-        "No readable text found. The PDF may be scanned or image-based."
-      );
+      throw new Error("No readable text found in PDF.");
     }
 
     return extractedText;
@@ -26,3 +25,4 @@ export const extractPdfText = async (buffer) => {
     await parser.destroy();
   }
 };
+
