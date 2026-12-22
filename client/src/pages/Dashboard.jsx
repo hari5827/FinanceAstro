@@ -461,6 +461,35 @@ function ScoreHistory({ history }) {
 // Insights
 // -----------------------------
 
+function getInsightPriorityStyles(priority) {
+  switch (priority?.toLowerCase()) {
+    case "high":
+      return {
+        card: "border-red-200 bg-red-50/70 dark:border-red-400/20 dark:bg-red-400/5",
+        icon: "text-red-600 dark:text-red-400",
+        badge: "border border-red-200 bg-red-100 text-red-700 dark:border-red-400/20 dark:bg-red-400/10 dark:text-red-300",
+      };
+    case "medium":
+      return {
+        card: "border-amber-200 bg-amber-50/70 dark:border-amber-400/20 dark:bg-amber-400/5",
+        icon: "text-amber-600 dark:text-amber-400",
+        badge: "border border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300",
+      };
+    case "low":
+      return {
+        card: "border-emerald-200 bg-emerald-50/70 dark:border-emerald-400/20 dark:bg-emerald-400/5",
+        icon: "text-emerald-600 dark:text-emerald-400",
+        badge: "border border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300",
+      };
+    default:
+      return {
+        card: "border-[var(--border)] bg-[var(--background)]",
+        icon: "text-slate-500 dark:text-slate-400",
+        badge: "border border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-400/20 dark:bg-slate-400/10 dark:text-slate-300",
+      };
+  }
+}
+
 function Insights({ recommendations, navigate }) {
   const allRecommendations = recommendations.flatMap((item) =>
     Array.isArray(item.recommendations)
@@ -502,37 +531,43 @@ function Insights({ recommendations, navigate }) {
             </p>
           </div>
         ) : (
-          visibleRecommendations.map((item, index) => (
-            <div
-              key={item._id || index}
-              className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4 dark:border-emerald-400/20 dark:bg-emerald-400/5"
-            >
-              <div className="flex gap-3">
-                <CheckCircle2
-                  className="shrink-0 text-emerald-600"
-                  size={20}
-                />
+          visibleRecommendations.map((item, index) => {
+            const priorityStyles = getInsightPriorityStyles(item.priority);
 
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold">
-                      {item.title || `Recommendation ${index + 1}`}
+            return (
+              <div
+                key={item._id || index}
+                className={`rounded-xl border p-4 ${priorityStyles.card}`}
+              >
+                <div className="flex gap-3">
+                  <CheckCircle2
+                    className={`shrink-0 ${priorityStyles.icon}`}
+                    size={20}
+                  />
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold">
+                        {item.title || `Recommendation ${index + 1}`}
+                      </p>
+
+                      {item.priority && (
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${priorityStyles.badge}`}
+                        >
+                          {item.priority} priority
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                      {item.description || item.action || "View your recommendation for more details."}
                     </p>
-
-                    {item.priority && (
-                      <span className="text-xs capitalize text-emerald-700 dark:text-emerald-300">
-                        {item.priority} priority
-                      </span>
-                    )}
                   </div>
-
-                  <p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-400">
-                    {item.description || item.action || "View your recommendation for more details."}
-                  </p>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -747,12 +782,17 @@ export default function Dashboard() {
     : null;
 
   const creditLimit = latestAnalysis?.totalCreditLimit;
-  const outstanding = latestAnalysis?.totalOutstanding;
 
-  const availableCredit =
-    creditLimit != null && outstanding != null
-      ? Math.max(0, Number(creditLimit) - Number(outstanding))
-      : null;
+const cardOutstanding =
+  latestAnalysis?.totalCreditCardOutstanding;
+
+const availableCredit =
+  creditLimit != null && cardOutstanding != null
+    ? Math.max(
+        0,
+        Number(creditLimit) - Number(cardOutstanding)
+      )
+    : null;
 
   const recentActivities = [
     ...reports.map((report) => ({

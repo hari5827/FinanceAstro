@@ -17,70 +17,37 @@ const creditAnalysisSchema = new mongoose.Schema(
       unique: true,
     },
 
-    creditScore: {
+    creditScore: { type: Number, default: null },
+    creditUtilization: { type: Number, default: null },
+
+    // Active revolving credit facilities only.
+    totalCreditLimit: { type: Number, default: null },
+
+    totalCreditCardOutstanding: {
       type: Number,
       default: null,
     },
 
-    creditUtilization: {
-      type: Number,
-      default: null,
-    },
-
-    totalCreditLimit: {
-      type: Number,
-      default: null,
-    },
-
-    totalSanctioned: {
-      type: Number,
-      default: null,
-    },
-
-    totalOutstanding: {
-      type: Number,
-      default: null,
-    },
-
-    totalOverdue: {
-      type: Number,
-      default: null,
-    },
-
-    overdueAccounts: {
+    eligibleCreditAccounts: {
       type: Number,
       default: 0,
     },
 
-    writtenOffAccounts: {
-      type: Number,
-      default: 0,
-    },
+    totalSanctioned: { type: Number, default: null },
+    totalOutstanding: { type: Number, default: null },
+    totalOverdue: { type: Number, default: null },
 
-    settledAccounts: {
-      type: Number,
-      default: 0,
-    },
+    overdueAccounts: { type: Number, default: null },
+    writtenOffAccounts: { type: Number, default: null },
+    settledAccounts: { type: Number, default: null },
 
     paymentHistory: {
-      onTimePayments: {
-        type: Number,
-        default: 0,
-      },
-      latePayments: {
-        type: Number,
-        default: 0,
-      },
-      missedPayments: {
-        type: Number,
-        default: 0,
-      },
+      onTimePayments: { type: Number, default: null },
+      latePayments: { type: Number, default: null },
+      missedPayments: { type: Number, default: null },
     },
 
-    recentEnquiries: {
-      type: Number,
-      default: 0,
-    },
+    recentEnquiries: { type: Number, default: null },
 
     riskFactors: [
       {

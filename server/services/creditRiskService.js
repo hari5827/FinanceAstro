@@ -1,5 +1,4 @@
 
-
 export const analyzeCreditRisk = (data) => {
   const riskFactors = [];
   let riskPoints = 0;
@@ -19,17 +18,26 @@ export const analyzeCreditRisk = (data) => {
     }
   };
 
-  const utilization = Number(data.creditUtilization);
-  const latePayments = Number(data.paymentHistory?.latePayments ?? 0);
-  const missedPayments = Number(data.paymentHistory?.missedPayments ?? 0);
-  const enquiries = Number(data.recentEnquiries ?? 0);
-  const overdueAccounts = Number(data.overdueAccounts ?? 0);
-  const totalOverdue = Number(data.totalOverdue ?? 0);
-  const writtenOffAccounts = Number(data.writtenOffAccounts ?? 0);
-  const settledAccounts = Number(data.settledAccounts ?? 0);
+  const toNumber = (value) => {
+    if (value === null || value === undefined || value === "") {
+      return null;
+    }
+
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  };
+
+  const utilization = toNumber(data.creditUtilization);
+  const latePayments = toNumber(data.paymentHistory?.latePayments);
+  const missedPayments = toNumber(data.paymentHistory?.missedPayments);
+  const enquiries = toNumber(data.recentEnquiries);
+  const overdueAccounts = toNumber(data.overdueAccounts);
+  const totalOverdue = toNumber(data.totalOverdue);
+  const writtenOffAccounts = toNumber(data.writtenOffAccounts);
+  const settledAccounts = toNumber(data.settledAccounts);
 
   // 1. Credit utilization
-  if (Number.isFinite(utilization)) {
+  if (utilization !== null) {
     if (utilization > 70) {
       addRisk(
         "Very high credit utilization",
@@ -48,75 +56,83 @@ export const analyzeCreditRisk = (data) => {
   }
 
   // 2. Late payments
-  if (latePayments >= 10) {
-    addRisk(
-      "Repeated late payments",
-      "high",
-      `${latePayments} late payments were detected in the available payment history.`,
-      3
-    );
-  } else if (latePayments >= 1) {
-    addRisk(
-      "Late payments detected",
-      "medium",
-      `${latePayments} late payments were detected. Maintain timely payments going forward.`,
-      1
-    );
+  if (latePayments !== null) {
+    if (latePayments >= 10) {
+      addRisk(
+        "Repeated late payments",
+        "high",
+        `${latePayments} late payments were detected in the available payment history.`,
+        3
+      );
+    } else if (latePayments >= 1) {
+      addRisk(
+        "Late payments detected",
+        "medium",
+        `${latePayments} late payments were detected. Maintain timely payments going forward.`,
+        1
+      );
+    }
   }
 
   // 3. Missed payments
-  if (missedPayments >= 2) {
-    addRisk(
-      "Multiple missed payments",
-      "high",
-      `${missedPayments} missed payments were detected. Review these accounts and clear any outstanding dues.`,
-      3
-    );
-  } else if (missedPayments === 1) {
-    addRisk(
-      "Missed payment detected",
-      "medium",
-      "A missed payment was detected. Check the associated account and payment status.",
-      1
-    );
+  if (missedPayments !== null) {
+    if (missedPayments >= 2) {
+      addRisk(
+        "Multiple missed payments",
+        "high",
+        `${missedPayments} missed payments were detected. Review these accounts and clear any outstanding dues.`,
+        3
+      );
+    } else if (missedPayments === 1) {
+      addRisk(
+        "Missed payment detected",
+        "medium",
+        "A missed payment was detected. Check the associated account and payment status.",
+        1
+      );
+    }
   }
 
   // 4. Recent hard enquiries
-  if (enquiries >= 5) {
-    addRisk(
-      "High number of credit enquiries",
-      "high",
-      `${enquiries} hard enquiries were reported in the last 12 months. Avoid unnecessary credit applications.`,
-      3
-    );
-  } else if (enquiries >= 3) {
-    addRisk(
-      "Multiple recent credit enquiries",
-      "medium",
-      `${enquiries} hard enquiries were reported in the last 12 months.`,
-      1
-    );
+  if (enquiries !== null) {
+    if (enquiries >= 5) {
+      addRisk(
+        "High number of credit enquiries",
+        "high",
+        `${enquiries} hard enquiries were reported in the last 12 months. Avoid unnecessary credit applications.`,
+        3
+      );
+    } else if (enquiries >= 3) {
+      addRisk(
+        "Multiple recent credit enquiries",
+        "medium",
+        `${enquiries} hard enquiries were reported in the last 12 months.`,
+        1
+      );
+    }
   }
 
   // 5. Overdue accounts
-  if (overdueAccounts >= 2) {
-    addRisk(
-      "Multiple overdue accounts",
-      "high",
-      `${overdueAccounts} accounts are currently overdue. Prioritize clearing overdue payments.`,
-      3
-    );
-  } else if (overdueAccounts === 1) {
-    addRisk(
-      "Account currently overdue",
-      "medium",
-      "One account is currently overdue. Clear the outstanding dues as soon as possible.",
-      1
-    );
+  if (overdueAccounts !== null) {
+    if (overdueAccounts >= 2) {
+      addRisk(
+        "Multiple overdue accounts",
+        "high",
+        `${overdueAccounts} accounts are currently overdue. Prioritize clearing overdue payments.`,
+        3
+      );
+    } else if (overdueAccounts === 1) {
+      addRisk(
+        "Account currently overdue",
+        "medium",
+        "One account is currently overdue. Clear the outstanding dues as soon as possible.",
+        1
+      );
+    }
   }
 
   // 6. Total overdue amount
-  if (Number.isFinite(totalOverdue) && totalOverdue > 0) {
+  if (totalOverdue !== null && totalOverdue > 0) {
     addRisk(
       "Outstanding overdue amount",
       totalOverdue >= 50000 ? "high" : "medium",
@@ -126,7 +142,7 @@ export const analyzeCreditRisk = (data) => {
   }
 
   // 7. Written-off accounts
-  if (writtenOffAccounts > 0) {
+  if (writtenOffAccounts !== null && writtenOffAccounts > 0) {
     addRisk(
       "Written-off account reported",
       "high",
@@ -136,7 +152,7 @@ export const analyzeCreditRisk = (data) => {
   }
 
   // 8. Settled accounts
-  if (settledAccounts > 0) {
+  if (settledAccounts !== null && settledAccounts > 0) {
     addRisk(
       "Account settled for less than full amount",
       "medium",

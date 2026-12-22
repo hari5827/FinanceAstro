@@ -62,7 +62,7 @@ export const getDashboard = async (req, res) => {
       dashboard: {
         creditOverview: {
           creditScore: latestAnalysis?.creditScore ?? null,
-          utilization: latestAnalysis?.utilization ?? null,
+          utilization: latestAnalysis?.creditUtilization ?? null,
           totalCreditLimit: latestAnalysis?.totalCreditLimit ?? null,
           totalOutstanding: latestAnalysis?.totalOutstanding ?? null,
           riskLevel: latestAnalysis ? riskLevel : null,

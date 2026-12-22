@@ -6,7 +6,6 @@ import { parseCreditReport } from "./creditReportParser.js";
 import { analyzeCreditRisk } from "./creditRiskService.js";
 
 export const analyzeAndSaveReport = async (reportId, userId) => {
-  // 1. Find report belonging to the logged-in user
   const report = await CreditReport.findOne({
     _id: reportId,
     user: userId,
@@ -16,13 +15,10 @@ export const analyzeAndSaveReport = async (reportId, userId) => {
     throw new Error("REPORT_NOT_FOUND");
   }
 
-  // 2. Extract structured information
   const parsedData = parseCreditReport(report.reportText);
 
-  // 3. Detect risk factors
   const riskAnalysis = analyzeCreditRisk(parsedData);
 
-  // 4. Save or update analysis
   const analysis = await CreditAnalysis.findOneAndUpdate(
     {
       report: report._id,
@@ -32,12 +28,26 @@ export const analyzeAndSaveReport = async (reportId, userId) => {
       $set: {
         user: userId,
         report: report._id,
+
         creditScore: parsedData.creditScore,
         creditUtilization: parsedData.creditUtilization,
+
         totalCreditLimit: parsedData.totalCreditLimit,
+        totalCreditCardOutstanding:
+          parsedData.totalCreditCardOutstanding,
+        eligibleCreditAccounts: parsedData.eligibleCreditAccounts,
+
+        totalSanctioned: parsedData.totalSanctioned,
         totalOutstanding: parsedData.totalOutstanding,
+        totalOverdue: parsedData.totalOverdue,
+
+        overdueAccounts: parsedData.overdueAccounts,
+        writtenOffAccounts: parsedData.writtenOffAccounts,
+        settledAccounts: parsedData.settledAccounts,
+
         paymentHistory: parsedData.paymentHistory,
         recentEnquiries: parsedData.recentEnquiries,
+
         riskFactors: riskAnalysis.riskFactors,
         analyzedAt: new Date(),
       },
@@ -50,28 +60,27 @@ export const analyzeAndSaveReport = async (reportId, userId) => {
   );
 
   await CreditProgress.findOneAndUpdate(
-  {
-    user: userId,
-    report: report._id,
-  },
-  {
-    $set: {
-      analysis: analysis._id,
-      creditScore: analysis.creditScore,
-      utilization: analysis.creditUtilization,
-      totalCreditLimit: analysis.totalCreditLimit,
-      totalOutstanding: analysis.totalOutstanding,
-      recordedAt: new Date(),
+    {
+      user: userId,
+      report: report._id,
     },
-  },
-  {
-    new: true,
-    upsert: true,
-    runValidators: true,
-  }
-);
+    {
+      $set: {
+        analysis: analysis._id,
+        creditScore: analysis.creditScore,
+        utilization: analysis.creditUtilization,
+        totalCreditLimit: analysis.totalCreditLimit,
+        totalOutstanding: analysis.totalOutstanding,
+        recordedAt: new Date(),
+      },
+    },
+    {
+      new: true,
+      upsert: true,
+      runValidators: true,
+    }
+  );
 
-  // 5. Update report status
   report.status = "analyzed";
   await report.save();
 
