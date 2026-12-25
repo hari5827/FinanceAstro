@@ -143,14 +143,13 @@ const calculateRevolvingCredit = (reportText) => {
     // Only accept clearly active/open accounts.
     if (!/\b(active|open)\b/i.test(record)) continue;
 
-    const amounts = extractMoneyValues(record);
+   const afterDate = record.split(/\b\d{4}[-/]\d{2}[-/]\d{2}\b/).pop();
+   const amounts = extractMoneyValues(afterDate);  
 
     if (amounts.length < 2) continue;
 
-    // Account table monetary columns:
-    // Limit / Loan, Outstanding, Overdue.
-    const limit = amounts[amounts.length - 2];
-    const outstanding = amounts[amounts.length - 1];
+    const limit = amounts[0];
+   const outstanding = amounts[1];
 
     if (limit == null || outstanding == null) continue;
 
@@ -215,7 +214,7 @@ export const parseCreditReport = (reportText) => {
   );
 
   const recentEnquiries = extractCount(flattenedText, [
-    /\bHard enquiries\b[^0-9]*?(\d+)/i,
+    /\bHard enquiries\b(?:\s*\([^)]*\))?\s*[:\-]?\s*(\d+)/i,,
     /\bRecent credit enquiries\b[^0-9]*?(\d+)/i,
     /\bEnquiries\s*\([^)]*\)\s*[:\-]?\s*(\d+)/i,
     /\bEnquiries\b[^0-9]*?(\d+)/i,

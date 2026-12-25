@@ -71,6 +71,8 @@ export const analyzeAndSaveReport = async (reportId, userId) => {
         utilization: analysis.creditUtilization,
         totalCreditLimit: analysis.totalCreditLimit,
         totalOutstanding: analysis.totalOutstanding,
+      },
+      $setOnInsert: {
         recordedAt: new Date(),
       },
     },

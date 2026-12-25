@@ -1,11 +1,25 @@
-
 import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
 const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+const aiSchema = z.object({
+  summary: z.string().min(1),
+  recommendations: z
+    .array(
+      z.object({
+        title: z.string().min(1),
+        priority: z.enum(["high", "medium", "low"]),
+        explanation: z.string().min(1),
+        actions: z.array(z.string()),
+      })
+    )
+    .max(3),
+});
 
 export const generateCreditRecommendations = async (analysis) => {
   if (!analysis) {
@@ -23,7 +37,8 @@ ${JSON.stringify({
   creditScore: analysis.creditScore,
   creditUtilization: analysis.creditUtilization,
   totalCreditLimit: analysis.totalCreditLimit,
-  totalOutstanding: analysis.totalOutstanding,
+  totalCreditCardOutstanding: analysis.totalCreditCardOutstanding,
+  totalOutstandingAllLoans: analysis.totalOutstanding,
   paymentHistory: analysis.paymentHistory,
   recentEnquiries: analysis.recentEnquiries,
   riskFactors: analysis.riskFactors,
@@ -83,12 +98,11 @@ Generate at most 3 recommendations.
     throw new Error("Gemini returned invalid JSON.");
   }
 
-  if (
-    typeof result.summary !== "string" ||
-    !Array.isArray(result.recommendations)
-  ) {
+  const checked = aiSchema.safeParse(result);
+
+  if (!checked.success) {
     throw new Error("Gemini returned an unexpected response structure.");
   }
 
-  return result;
+  return checked.data;
 };

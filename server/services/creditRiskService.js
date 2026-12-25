@@ -161,14 +161,13 @@ export const analyzeCreditRisk = (data) => {
     );
   }
 
-  // Overall classification
-  let riskLevel = "low";
+let riskLevel = "low";
 
-  if (criticalRisk || riskPoints >= 6) {
-    riskLevel = "high";
-  } else if (riskPoints >= 2) {
-    riskLevel = "medium";
-  }
+if (criticalRisk) {
+  riskLevel = "high";
+} else if (riskFactors.some((f) => f.severity === "medium")) {
+  riskLevel = "medium";
+}
 
   return {
     riskLevel,

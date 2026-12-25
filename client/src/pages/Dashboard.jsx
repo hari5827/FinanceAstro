@@ -275,7 +275,7 @@ function ScoreGauge({ score, scoreChange, riskLevel, riskFactors = [] }) {
 function UtilizationCard({ analysis }) {
   const utilization = analysis?.creditUtilization;
   const limit = analysis?.totalCreditLimit;
-  const outstanding = analysis?.totalOutstanding;
+  const outstanding = analysis?.totalCreditCardOutstanding;
 
   const validUtilization =
     utilization != null && Number.isFinite(Number(utilization))
