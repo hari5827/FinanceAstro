@@ -3,23 +3,42 @@ const cleanNumber = (value) => {
   if (value == null || value === "") return null;
 
   const number = Number(String(value).replace(/,/g, "").trim());
+
   return Number.isFinite(number) ? number : null;
 };
 
+// Accept only non-negative monetary values.
+const validateAmount = (value) =>
+  value !== null && value >= 0 ? value : null;
+
+// Accept only non-negative integer counts.
+const validateCount = (value) =>
+  value !== null &&
+  Number.isInteger(value) &&
+  value >= 0
+    ? value
+    : null;
+
 const extractAmount = (text, label) => {
   const regex = new RegExp(
-    `${label}[^\\d]*?(?:Rs\\.?\\s*|₹\\s*|INR\\s*)?([\\d,]+)`,
+    `${label}[^\\d-]*?(?:Rs\\.?\\s*|₹\\s*|INR\\s*)?(-?[\\d,]+(?:\\.\\d+)?)`,
     "i"
   );
 
   const match = text.match(regex);
-  return match ? cleanNumber(match[1]) : null;
+
+  return match
+    ? validateAmount(cleanNumber(match[1]))
+    : null;
 };
 
 const extractCount = (text, patterns) => {
   for (const pattern of patterns) {
     const match = text.match(pattern);
-    if (match) return cleanNumber(match[1]);
+
+    if (match) {
+      return validateCount(cleanNumber(match[1]));
+    }
   }
 
   return null;
@@ -30,9 +49,15 @@ const sumPaymentCounts = (text, pattern) => {
   let match;
   let found = false;
 
+  pattern.lastIndex = 0;
+
   while ((match = pattern.exec(text)) !== null) {
-    total += Number(match[1]);
-    found = true;
+    const count = validateCount(cleanNumber(match[1]));
+
+    if (count !== null) {
+      total += count;
+      found = true;
+    }
   }
 
   return found ? total : null;
@@ -52,7 +77,10 @@ const extractAccountCount = (text, accountType) => {
 
   for (const pattern of patterns) {
     const match = text.match(pattern);
-    if (match) return cleanNumber(match[1]);
+
+    if (match) {
+      return validateCount(cleanNumber(match[1]));
+    }
   }
 
   const negativePattern = new RegExp(
@@ -69,7 +97,7 @@ const isRevolvingAccount = (text) =>
 
 const extractMoneyValues = (text) => {
   const matches = [
-    ...text.matchAll(/(?:Rs\.?|₹|INR)\s*([\d,]+(?:\.\d+)?)/gi),
+    ...text.matchAll(/(?:Rs\.?|₹|INR)\s*(-?[\d,]+(?:\.\d+)?)/gi),
   ];
 
   return matches.map((match) => cleanNumber(match[1]));
@@ -143,15 +171,18 @@ const calculateRevolvingCredit = (reportText) => {
     // Only accept clearly active/open accounts.
     if (!/\b(active|open)\b/i.test(record)) continue;
 
-   const afterDate = record.split(/\b\d{4}[-/]\d{2}[-/]\d{2}\b/).pop();
-   const amounts = extractMoneyValues(afterDate);  
+    const afterDate = record
+      .split(/\b\d{4}[-/]\d{2}[-/]\d{2}\b/)
+      .pop();
+
+    const amounts = extractMoneyValues(afterDate);
 
     if (amounts.length < 2) continue;
 
-    const limit = amounts[0];
-   const outstanding = amounts[1];
+    const limit = validateAmount(amounts[0]);
+    const outstanding = validateAmount(amounts[1]);
 
-    if (limit == null || outstanding == null) continue;
+    if (limit === null || outstanding === null) continue;
 
     totalCreditLimit += limit;
     totalCreditCardOutstanding += outstanding;
@@ -186,18 +217,44 @@ export const parseCreditReport = (reportText) => {
 
   const flattenedText = text.replace(/\s+/g, " ");
 
+  // 1. Credit score extraction and validation.
   const scoreMatch =
     flattenedText.match(
-      /\b([3-9]\d{2})\s+(?:Poor|Fair|Good|Very Good|Excellent)\b/i
+      /\b(-?\d{1,4})\s+(?:Poor|Fair|Good|Very Good|Excellent)\b/i
     ) ||
     flattenedText.match(
-      /(?:credit score|score)[^0-9]{0,30}([3-9]\d{2})/i
+      /(?:credit score|score)[^0-9-]{0,30}(-?\d{1,4})/i
     );
 
+  const extractedScore = scoreMatch
+    ? Number(scoreMatch[1])
+    : null;
+
+  const creditScore =
+    extractedScore !== null &&
+    Number.isInteger(extractedScore) &&
+    extractedScore >= 300 &&
+    extractedScore <= 900
+      ? extractedScore
+      : null;
+
+  // 2. Credit utilization extraction and validation.
   const utilizationMatch = flattenedText.match(
-    /(?:credit\s+)?utili[sz]ation(?:\s+of\s+(?:the\s+)?credit\s+limit)?[^0-9]*([0-9]+(?:\.[0-9]+)?)\s*%/i
+    /(?:credit\s+)?utili[sz]ation(?:\s+of\s+(?:the\s+)?credit\s+limit)?[^0-9-]*(-?\d+(?:\.\d+)?)\s*%/i
   );
 
+  const extractedUtilization = utilizationMatch
+    ? Number(utilizationMatch[1])
+    : null;
+
+  const creditUtilization =
+    extractedUtilization !== null &&
+    extractedUtilization >= 0 &&
+    extractedUtilization <= 100
+      ? extractedUtilization
+      : null;
+
+  // 3. Monetary values.
   const totalSanctioned = extractAmount(
     flattenedText,
     "Total sanctioned"
@@ -213,13 +270,15 @@ export const parseCreditReport = (reportText) => {
     "Total overdue"
   );
 
+  // 4. Recent credit enquiries.
   const recentEnquiries = extractCount(flattenedText, [
-    /\bHard enquiries\b(?:\s*\([^)]*\))?\s*[:\-]?\s*(\d+)/i,,
+    /\bHard enquiries\b(?:\s*\([^)]*\))?\s*[:\-]?\s*(\d+)/i,
     /\bRecent credit enquiries\b[^0-9]*?(\d+)/i,
     /\bEnquiries\s*\([^)]*\)\s*[:\-]?\s*(\d+)/i,
     /\bEnquiries\b[^0-9]*?(\d+)/i,
   ]);
 
+  // 5. Payment history.
   const onTimePayments = sumPaymentCounts(
     flattenedText,
     /\b(\d+)\s+on-time\b/gi
@@ -235,6 +294,7 @@ export const parseCreditReport = (reportText) => {
     /\b(\d+)\s+missed\b/gi
   );
 
+  // 6. Account counts.
   const overdueAccounts = extractCount(flattenedText, [
     /\bOverdue accounts\b[^0-9]*?(\d+)/i,
   ]);
@@ -249,14 +309,12 @@ export const parseCreditReport = (reportText) => {
     "settled"
   );
 
+  // 7. Revolving credit calculation.
   const revolvingCredit = calculateRevolvingCredit(text);
 
   return {
-    creditScore: scoreMatch ? Number(scoreMatch[1]) : null,
-
-    creditUtilization: utilizationMatch
-      ? Number(utilizationMatch[1])
-      : null,
+    creditScore,
+    creditUtilization,
 
     totalSanctioned,
     totalOutstanding,
