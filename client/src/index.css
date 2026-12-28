@@ -18,6 +18,7 @@
   --surface: rgba(255, 255, 255, 0.76);
   --border: rgba(148, 163, 184, 0.2);
   --foreground: #17233D;
+  --muted: #64748B;
 }
 
 .dark {
@@ -26,6 +27,7 @@
   --surface: rgba(15, 27, 61, 0.78);
   --border: rgba(148, 163, 184, 0.16);
   --foreground: #F1F5F9;
+  --muted: #94A3B8; 
 }
 
 body {
