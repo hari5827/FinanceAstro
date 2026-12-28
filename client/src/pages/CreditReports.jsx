@@ -602,7 +602,7 @@ export default function CreditReports() {
                             value: formatCurrency(result.totalCreditLimit),
                           },
                           {
-                            label: "Outstanding",
+                            label: "Total Outstanding",
                             value: formatCurrency(result.totalOutstanding),
                           },
                         ].map((item) => (
