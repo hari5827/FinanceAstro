@@ -1,5 +1,3 @@
-
-
 import { useEffect, useRef, useState } from "react";
 import {
   PanelLeftClose,
@@ -22,7 +20,7 @@ import {
   Clock,
 } from "lucide-react";
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import ThemeToggle from "./ThemeToggle";
 import { useAuth } from "../../context/AuthContext";
 import api from "../../services/api";
@@ -36,8 +34,20 @@ const pages = [
   { title: "Settings", path: "/settings", icon: Clock, keywords: "preferences account" },
 ];
 
+const headings = {
+  "/": ["Dashboard", "Your financial overview"],
+  "/reports": ["Credit Reports", "Upload and view your reports"],
+  "/insights": ["Insights", "AI advice based on your report"],
+  "/academy": ["Academy", "Learn how credit works"],
+  "/reminders": ["Reminders", "Your upcoming payments"],
+  "/progress": ["Progress", "Track your credit health over time"],
+  "/settings": ["Settings", "Manage your account"],
+};
+
 export default function Navbar({ onMenuClick, onCollapse, collapsed }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [pageTitle, pageSubtitle] = headings[pathname] || headings["/"];
   const { user, logout } = useAuth();
 
   // Notification states
@@ -375,11 +385,11 @@ export default function Navbar({ onMenuClick, onCollapse, collapsed }) {
 
         <div>
           <h2 className="font-semibold text-[#0F1B3D] dark:text-white">
-            Dashboard
+            {pageTitle}
           </h2>
 
           <p className="hidden text-xs text-slate-400 sm:block">
-            Your financial overview
+            {pageSubtitle}
           </p>
         </div>
       </div>
